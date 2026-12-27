@@ -368,6 +368,36 @@ const cases: Case[] = [
     output: /New \(unstarted\), In progress \(started\)[\s\S]*Repo: nakomis\/home/,
   },
   {
+    tool: 'create_project',
+    args: { prefix: ' home ', name: 'Home infrastructure', description: 'Servers', repo: 'nakomis/home' },
+    routes: { 'POST /projects': project },
+    expect: [
+      [
+        'POST',
+        '/projects',
+        {
+          prefix: 'HOME',
+          name: 'Home infrastructure',
+          description: 'Servers',
+          metadata: { repo: 'nakomis/home' },
+        },
+      ],
+    ],
+    output: /Created project HOME: Home infrastructure[\s\S]*New, In progress/,
+  },
+  {
+    tool: 'create_project',
+    args: { prefix: 'HOME', name: 'Home infrastructure', icon: '/icons/HOME.png', labels: ['bug'] },
+    routes: { 'POST /projects': project },
+    expect: [
+      [
+        'POST',
+        '/projects',
+        { prefix: 'HOME', name: 'Home infrastructure', icon: '/icons/HOME.png', labels: ['bug'] },
+      ],
+    ],
+  },
+  {
     tool: 'list_epics',
     args: { project: 'HOME' },
     routes: { 'GET /projects/HOME/epics': { items: [epic] } },
@@ -489,6 +519,8 @@ describe('tools', () => {
     expect((await runTool(client, 'set_state', { ref: 'HOME-1' })).text).toMatch(
       /Invalid arguments for set_state/,
     );
+    for (const prefix of ['x', '1ABC', 'EPIC', 'TOO-LONG', 'ABCDEFGHIJKLM'])
+      expect((await runTool(client, 'create_project', { prefix, name: 'Bad' })).isError, prefix).toBe(true);
     expect(await runTool(client, 'nope', {})).toEqual({ text: 'Unknown tool: nope', isError: true });
     expect(calls).toHaveLength(0);
   });

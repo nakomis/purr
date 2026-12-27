@@ -328,6 +328,30 @@ export const TOOLS: ToolDef[] = [
   ),
 
   tool(
+    'create_project',
+    'Create a project. The prefix starts every task ref (HOME-42) and cannot be changed later. It gets the default workflow states. Fails if the prefix is taken.',
+    {
+      prefix: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z][A-Z0-9]{1,11}$/, '2-12 letters or digits, starting with a letter')
+        .refine((p) => p !== 'EPIC', 'EPIC is reserved for epics')
+        .describe('2-12 letters or digits, starting with a letter, e.g. HOME'),
+      name: z.string().min(1),
+      description: z.string().optional().describe('Markdown'),
+      labels: z.array(z.string()).optional(),
+      icon: z.string().optional().describe('Icon path, e.g. /icons/HOME.png'),
+      repo: z.string().optional().describe('GitHub repo, e.g. nakomis/purr'),
+    },
+    async (c, a) => {
+      const { repo, ...fields } = a;
+      const p = await c.post<Project>('/projects', { ...fields, ...(repo ? { metadata: { repo } } : {}) });
+      return `Created project ${p.prefix}: ${p.name}\nStates: ${p.states.map((s) => s.name).join(', ')}`;
+    },
+  ),
+
+  tool(
     'list_epics',
     'List epics (cross-project groupings of tasks). With `project`, only epics flagged on that project. Archived ones are hidden unless asked for.',
     { project: z.string().optional().describe('Project prefix'), include_archived: z.boolean().optional() },
